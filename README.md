@@ -16,7 +16,7 @@ A compact, sci-fi styled Termux utility for hiding files or folders inside image
 ## Installation on Termux
 ```bash
 pkg update -y && pkg install git zip unzip -y
-git clone [https://github.com/YOUR_USERNAME/codexbd-imgvault.git](https://github.com/YOUR_USERNAME/codexbd-imgvault.git)
+git clone [https://github.com/codex1971/codexbd-imgvault.git](https://github.com/codex1971/codexbd-imgvault.git)
 cd codexbd-imgvault
 chmod +x install.sh codexbd-imgvault
 ./install.sh
