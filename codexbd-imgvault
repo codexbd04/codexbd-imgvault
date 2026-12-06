@@ -21,8 +21,8 @@ BOX_W=42
 TOP_FRAME="+----------------------------------------+"
 SEP_FRAME="+----------------------------------------+"
 BOT_FRAME="+----------------------------------------+"
+BANNER_SHOWN=0
 
-# Expand '~' and strip surrounding quotes so paths work reliably
 normalize_path() {
     local p="$1"
     p="${p#\"}"
@@ -119,7 +119,6 @@ bar_fx() {
     printf "\n%b%s%b\n" "$C" "$BOT_FRAME" "$RST"
 }
 
-# CODEX BD logo (rendered cleanly once without repeating loop)
 print_codex_bd() {
     local shift="${1:-0}"
     local lines=(
@@ -173,10 +172,12 @@ print_codex_bd() {
     done
 }
 
-# Dashboard with real Download folder paths & YOUR IMAGE NAME guide
 render_dashboard() {
     clear
-    print_codex_bd 0
+    if [ "$BANNER_SHOWN" -eq 0 ]; then
+        print_codex_bd 0
+        BANNER_SHOWN=1
+    fi
 
     printf "%b%s\n" "$C" "$TOP_FRAME"
     in_box "${W}BRAND : ${G}${BRAND} ${C}(${VER})" "$C"
@@ -190,14 +191,17 @@ render_dashboard() {
     in_box "${Y}[03] ${W}List Current Workspace Files" "$C"
     in_box "${R}[00] ${W}Exit Tool" "$C"
     printf "%b%s\n" "$C" "$SEP_FRAME"
-    in_box "${Y}DOWNLOAD & STORAGE GUIDE" "$C"
-    in_box "${G}1. Allow storage: ${W}termux-setup-storage" "$C"
-    in_box "${C}2. Download dir: ${W}~/storage/shared/Download" "$C"
-    in_box "${G}3. Image path: ${W}~/storage/shared/Download/YOUR IMAGE NAME" "$C"
-    in_box "${D}   Ex: ~/storage/shared/Download/a.png" "$C"
-    in_box "${Y}4. List Download: ${W}ls ~/storage/shared/Download" "$C"
-    in_box "${M}5. SD Card: ${W}~/storage/external-1/Download/YOUR IMAGE NAME" "$C"
-    in_box "${W}6. Local file: ${G}YOUR IMAGE NAME ${D}(same dir)" "$C"
+    in_box "${Y}DOWNLOAD FOLDER COMMANDS & GUIDE" "$C"
+    in_box "${G}1. Storage: ${W}termux-setup-storage" "$C"
+    in_box "${C}2. List DL: ${W}ls ~/storage/shared/Download" "$C"
+    in_box "${G}3. Get Img: ${W}~/storage/shared/Download/YOUR IMAGE NAME" "$C"
+    in_box "${D}   Real: /data/data/com.termux/files/home/storage/shared/Download/YOUR IMAGE NAME" "$C"
+    in_box "${Y}4. Get Zip: ${W}~/storage/shared/Download/YOUR ZIP NAME" "$C"
+    in_box "${D}   Real: /data/data/com.termux/files/home/storage/shared/Download/YOUR ZIP NAME" "$C"
+    in_box "${M}5. Hide/Enc: ${W}[01] -> Img -> Zip -> Out" "$C"
+    in_box "${D}   Out: ~/storage/shared/Download/YOUR IMAGE NAME" "$C"
+    in_box "${C}6. Ext/Dec: ${W}[02] -> Stealth Img -> OutDir" "$C"
+    in_box "${D}   In : ~/storage/shared/Download/YOUR IMAGE NAME" "$C"
     printf "%b%s%b\n\n" "$C" "$BOT_FRAME" "$RST"
 }
 
@@ -218,24 +222,24 @@ goodbye_screen() {
 }
 
 hide_payload() {
-    render_dashboard
+    clear
     type_fx ">> HIDE PAYLOAD MODULE" 0.01 "$G"
     echo ""
 
     tool_shell_prompt
-    printf "%bCover Img (Ex: ~/storage/shared/Download/YOUR IMAGE NAME): %b" "$C" "$G"
+    printf "%bCover Img (~/storage/shared/Download/YOUR IMAGE NAME): %b" "$C" "$G"
     read -r raw_img
     img_path=$(normalize_path "$raw_img")
     [ ! -f "$img_path" ] && { printf "%b[!] Cover image not found: %s%b\n" "$R" "$img_path" "$RST"; sleep 1.5; return; }
 
     tool_shell_prompt
-    printf "%bTarget File/Folder (Ex: ~/storage/shared/Download/file.zip): %b" "$C" "$G"
+    printf "%bTarget Zip/Folder (~/storage/shared/Download/YOUR ZIP NAME): %b" "$C" "$G"
     read -r raw_target
     target_path=$(normalize_path "$raw_target")
     [ ! -e "$target_path" ] && { printf "%b[!] Target not found: %s%b\n" "$R" "$target_path" "$RST"; sleep 1.5; return; }
 
     tool_shell_prompt
-    printf "%bOutput Img (Ex: ~/storage/shared/Download/hidden_out.png): %b" "$C" "$G"
+    printf "%bOutput Img (~/storage/shared/Download/YOUR IMAGE NAME): %b" "$C" "$G"
     read -r raw_out
     out_img=$(normalize_path "$raw_out")
     [ -z "$out_img" ] && out_img="$HOME/storage/shared/Download/codexbd_imgvault_out.png"
@@ -262,18 +266,18 @@ hide_payload() {
 }
 
 extract_payload() {
-    render_dashboard
+    clear
     type_fx ">> EXTRACT PAYLOAD MODULE" 0.01 "$Y"
     echo ""
 
     tool_shell_prompt
-    printf "%bStealth Img (Ex: ~/storage/shared/Download/YOUR IMAGE NAME): %b" "$C" "$G"
+    printf "%bStealth Img (~/storage/shared/Download/YOUR IMAGE NAME): %b" "$C" "$G"
     read -r raw_src
     src_img=$(normalize_path "$raw_src")
     [ ! -f "$src_img" ] && { printf "%b[!] Image not found: %s%b\n" "$R" "$src_img" "$RST"; sleep 1.5; return; }
 
     tool_shell_prompt
-    printf "%bOut Folder (Ex: ~/storage/shared/Download/extracted): %b" "$C" "$G"
+    printf "%bOut Folder (~/storage/shared/Download/YOUR FOLDER NAME): %b" "$C" "$G"
     read -r raw_dir
     out_dir=$(normalize_path "$raw_dir")
     [ -z "$out_dir" ] && out_dir="$HOME/storage/shared/Download/codexbd_extracted"
@@ -295,7 +299,7 @@ extract_payload() {
 }
 
 list_files() {
-    render_dashboard
+    clear
     type_fx ">> WORKSPACE & DOWNLOAD FILES" 0.01 "$C"
     echo ""
     scan_fx "Reading files"
