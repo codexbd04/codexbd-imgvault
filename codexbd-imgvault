@@ -15,16 +15,28 @@ W='\033[1;37m'
 D='\033[0;90m'
 RST='\033[0m'
 
-# Distinct color palette for each letter of CODEX BD
 LETTER_COLORS=("$G" "$C" "$Y" "$M" "$B" "$R" "$W")
 
-# Single unified 42-char sci-fi frame
 BOX_W=42
 TOP_FRAME="+----------------------------------------+"
 SEP_FRAME="+----------------------------------------+"
 BOT_FRAME="+----------------------------------------+"
 
-# Futuristic custom shell prompt active only inside codexbd-imgvault
+# Expand '~' and strip surrounding quotes so paths work reliably
+normalize_path() {
+    local p="$1"
+    p="${p#\"}"
+    p="${p%\"}"
+    p="${p#\'}"
+    p="${p%\'}"
+    if [[ "$p" == "~" ]]; then
+        p="$HOME"
+    elif [[ "$p" == "~/"* ]]; then
+        p="$HOME/${p#~/}"
+    fi
+    printf "%s" "$p"
+}
+
 tool_shell_prompt() {
     local idx=$(((RANDOM + 1) % ${#LETTER_COLORS[@]}))
     local pcol="${LETTER_COLORS[$idx]}"
@@ -49,7 +61,6 @@ type_fx() {
     printf "%b\n" "$RST"
 }
 
-# Print a single line inside the 42-char unified frame
 in_box() {
     local content="$1"
     local bcol="${2:-$C}"
@@ -108,7 +119,7 @@ bar_fx() {
     printf "\n%b%s%b\n" "$C" "$BOT_FRAME" "$RST"
 }
 
-# CODEX BD side-by-side logo: each letter (C, O, D, E, X, B, D) has its own color & shifts
+# CODEX BD logo (rendered cleanly once without repeating loop)
 print_codex_bd() {
     local shift="${1:-0}"
     local lines=(
@@ -162,16 +173,10 @@ print_codex_bd() {
     done
 }
 
-# Single unified sci-fi dashboard (header + menu + detailed guide + warning)
+# Dashboard with real Download folder paths & YOUR IMAGE NAME guide
 render_dashboard() {
     clear
-    local step=0
-    while [ "$step" -lt 5 ]; do
-        clear
-        print_codex_bd "$step"
-        sleep 0.08
-        step=$((step + 1))
-    done
+    print_codex_bd 0
 
     printf "%b%s\n" "$C" "$TOP_FRAME"
     in_box "${W}BRAND : ${G}${BRAND} ${C}(${VER})" "$C"
@@ -185,38 +190,18 @@ render_dashboard() {
     in_box "${Y}[03] ${W}List Current Workspace Files" "$C"
     in_box "${R}[00] ${W}Exit Tool" "$C"
     printf "%b%s\n" "$C" "$SEP_FRAME"
-    in_box "${Y}DETAILED PATH & USAGE GUIDE" "$C"
-    in_box "${G}1. Grant access: ${W}termux-setup-storage" "$C"
-    in_box "${C}2. Internal: ${W}~/storage/shared/..." "$C"
-    in_box "${D}   Ex: ~/storage/shared/Download/a.jpg" "$C"
-    in_box "${M}3. SD Card : ${W}~/storage/external-1/..." "$C"
-    in_box "${D}   Ex: ~/storage/external-1/img.jpg" "$C"
-    in_box "${Y}4. Find SD name: ${W}ls ~/storage" "$C"
-    in_box "${W}5. Local file: ${G}photo.jpg ${D}(same dir)" "$C"
+    in_box "${Y}DOWNLOAD & STORAGE GUIDE" "$C"
+    in_box "${G}1. Allow storage: ${W}termux-setup-storage" "$C"
+    in_box "${C}2. Download dir: ${W}~/storage/shared/Download" "$C"
+    in_box "${G}3. Image path: ${W}~/storage/shared/Download/YOUR IMAGE NAME" "$C"
+    in_box "${D}   Ex: ~/storage/shared/Download/a.png" "$C"
+    in_box "${Y}4. List Download: ${W}ls ~/storage/shared/Download" "$C"
+    in_box "${M}5. SD Card: ${W}~/storage/external-1/Download/YOUR IMAGE NAME" "$C"
+    in_box "${W}6. Local file: ${G}YOUR IMAGE NAME ${D}(same dir)" "$C"
     printf "%b%s%b\n\n" "$C" "$BOT_FRAME" "$RST"
 }
 
-# Distinct Exit Animation + Motivation + Warning
 goodbye_screen() {
-    clear
-    local frames=(
-        "[#....................................]"
-        "[########.............................]"
-        "[################.....................]"
-        "[########################.............]"
-        "[################################.....]"
-        "[#####################################]"
-    )
-    local f=0
-    while [ "$f" -lt "${#frames[@]}" ]; do
-        clear
-        printf "\n\n"
-        printf "%b  CLOSING CODEXBD-IMGVAULT...%b\n\n" "$R" "$RST"
-        printf "%b  %s%b\n" "$C" "${frames[$f]}" "$RST"
-        sleep 0.08
-        f=$((f + 1))
-    done
-
     clear
     print_codex_bd 3
     printf "%b%s\n" "$M" "$TOP_FRAME"
@@ -238,19 +223,24 @@ hide_payload() {
     echo ""
 
     tool_shell_prompt
-    printf "%bCover Img : %b" "$C" "$G"
-    read -r img_path
-    [ ! -f "$img_path" ] && { printf "%b[!] Cover image not found%b\n" "$R" "$RST"; sleep 1.5; return; }
+    printf "%bCover Img (Ex: ~/storage/shared/Download/YOUR IMAGE NAME): %b" "$C" "$G"
+    read -r raw_img
+    img_path=$(normalize_path "$raw_img")
+    [ ! -f "$img_path" ] && { printf "%b[!] Cover image not found: %s%b\n" "$R" "$img_path" "$RST"; sleep 1.5; return; }
 
     tool_shell_prompt
-    printf "%bTarget    : %b" "$C" "$G"
-    read -r target_path
-    [ ! -e "$target_path" ] && { printf "%b[!] Target not found%b\n" "$R" "$RST"; sleep 1.5; return; }
+    printf "%bTarget File/Folder (Ex: ~/storage/shared/Download/file.zip): %b" "$C" "$G"
+    read -r raw_target
+    target_path=$(normalize_path "$raw_target")
+    [ ! -e "$target_path" ] && { printf "%b[!] Target not found: %s%b\n" "$R" "$target_path" "$RST"; sleep 1.5; return; }
 
     tool_shell_prompt
-    printf "%bOutput Img: %b" "$C" "$G"
-    read -r out_img
-    [ -z "$out_img" ] && out_img="codexbd_imgvault_out.jpg"
+    printf "%bOutput Img (Ex: ~/storage/shared/Download/hidden_out.png): %b" "$C" "$G"
+    read -r raw_out
+    out_img=$(normalize_path "$raw_out")
+    [ -z "$out_img" ] && out_img="$HOME/storage/shared/Download/codexbd_imgvault_out.png"
+
+    mkdir -p "$(dirname "$out_img")" 2>/dev/null
 
     local tmp_zip="/data/data/com.termux/files/usr/tmp/cbiv_$$.zip"
     echo ""
@@ -277,14 +267,16 @@ extract_payload() {
     echo ""
 
     tool_shell_prompt
-    printf "%bStealth Img: %b" "$C" "$G"
-    read -r src_img
-    [ ! -f "$src_img" ] && { printf "%b[!] Image not found%b\n" "$R" "$RST"; sleep 1.5; return; }
+    printf "%bStealth Img (Ex: ~/storage/shared/Download/YOUR IMAGE NAME): %b" "$C" "$G"
+    read -r raw_src
+    src_img=$(normalize_path "$raw_src")
+    [ ! -f "$src_img" ] && { printf "%b[!] Image not found: %s%b\n" "$R" "$src_img" "$RST"; sleep 1.5; return; }
 
     tool_shell_prompt
-    printf "%bOut Folder : %b" "$C" "$G"
-    read -r out_dir
-    [ -z "$out_dir" ] && out_dir="codexbd_extracted"
+    printf "%bOut Folder (Ex: ~/storage/shared/Download/extracted): %b" "$C" "$G"
+    read -r raw_dir
+    out_dir=$(normalize_path "$raw_dir")
+    [ -z "$out_dir" ] && out_dir="$HOME/storage/shared/Download/codexbd_extracted"
 
     echo ""
     scan_fx "Scanning bytes"
@@ -293,7 +285,7 @@ extract_payload() {
     mkdir -p "$out_dir"
     if unzip -q -o "$src_img" -d "$out_dir" 2>/dev/null; then
         echo ""
-        printf "%b[+] SAVED TO: %b./%s/%b\n" "$G" "$W" "$out_dir" "$RST"
+        printf "%b[+] SAVED TO: %b%s/%b\n" "$G" "$W" "$out_dir" "$RST"
         ls -1 "$out_dir"
     else
         rmdir "$out_dir" 2>/dev/null
@@ -304,11 +296,17 @@ extract_payload() {
 
 list_files() {
     render_dashboard
-    type_fx ">> WORKSPACE FILES" 0.01 "$C"
+    type_fx ">> WORKSPACE & DOWNLOAD FILES" 0.01 "$C"
     echo ""
     scan_fx "Reading files"
     echo ""
+    printf "%b[Current Workspace]%b\n" "$Y" "$RST"
     ls -lh
+    if [ -d "$HOME/storage/shared/Download" ]; then
+        echo ""
+        printf "%b[~/storage/shared/Download]%b\n" "$G" "$RST"
+        ls -lh "$HOME/storage/shared/Download"
+    fi
     read -r -p $'\nENTER...'
 }
 
