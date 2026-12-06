@@ -172,6 +172,29 @@ print_codex_bd() {
     done
 }
 
+print_guideline_details() {
+    printf "%b==========================================\n" "$C"
+    printf "%b  CODEX BD-IMGVAULT DETAIL GUIDELINE\n" "$G"
+    printf "%b==========================================\n" "$C"
+    printf "%b[1] Get Image from Download:\n" "$Y"
+    printf "%b    /data/data/com.termux/files/home/storage/shared/Download/YOUR IMAGE NAME\n\n" "$W"
+    printf "%b[2] Get Zip from Download:\n" "$Y"
+    printf "%b    /data/data/com.termux/files/home/storage/shared/Download/YOUR ZIP NAME\n\n" "$W"
+    printf "%b[3] Encrypt / Hide Guide ([01]):\n" "$G"
+    printf "%b    1. Select [01] -> Enter Cover Img:\n" "$W"
+    printf "%b       /data/data/com.termux/files/home/storage/shared/Download/YOUR IMAGE NAME\n" "$C"
+    printf "%b    2. Enter Target Zip:\n" "$W"
+    printf "%b       /data/data/com.termux/files/home/storage/shared/Download/YOUR ZIP NAME\n" "$C"
+    printf "%b    3. Enter Output Img:\n" "$W"
+    printf "%b       /data/data/com.termux/files/home/storage/shared/Download/YOUR OUTPUT IMAGE NAME\n\n" "$C"
+    printf "%b[4] Decrypt / Extract Guide ([02]):\n" "$M"
+    printf "%b    1. Select [02] -> Enter Stealth Img:\n" "$W"
+    printf "%b       /data/data/com.termux/files/home/storage/shared/Download/YOUR OUTPUT IMAGE NAME\n" "$C"
+    printf "%b    2. Enter Out Folder:\n" "$W"
+    printf "%b       /data/data/com.termux/files/home/storage/shared/Download/YOUR FOLDER NAME\n" "$C"
+    printf "%b==========================================%b\n\n" "$C" "$RST"
+}
+
 render_dashboard() {
     clear
     if [ "$BANNER_SHOWN" -eq 0 ]; then
@@ -189,19 +212,14 @@ render_dashboard() {
     in_box "${G}[01] ${W}Hide File or Folder in Image" "$C"
     in_box "${C}[02] ${W}Extract Hidden Files from Image" "$C"
     in_box "${Y}[03] ${W}List Current Workspace Files" "$C"
+    in_box "${M}[04] ${W}Detail Encrypt & Decrypt Guideline" "$C"
     in_box "${R}[00] ${W}Exit Tool" "$C"
     printf "%b%s\n" "$C" "$SEP_FRAME"
-    in_box "${Y}DOWNLOAD FOLDER COMMANDS & GUIDE" "$C"
-    in_box "${G}1. Storage: ${W}termux-setup-storage" "$C"
-    in_box "${C}2. List DL: ${W}ls ~/storage/shared/Download" "$C"
-    in_box "${G}3. Get Img: ${W}~/storage/shared/Download/YOUR IMAGE NAME" "$C"
-    in_box "${D}   Real: /data/data/com.termux/files/home/storage/shared/Download/YOUR IMAGE NAME" "$C"
-    in_box "${Y}4. Get Zip: ${W}~/storage/shared/Download/YOUR ZIP NAME" "$C"
-    in_box "${D}   Real: /data/data/com.termux/files/home/storage/shared/Download/YOUR ZIP NAME" "$C"
-    in_box "${M}5. Hide/Enc: ${W}[01] -> Img -> Zip -> Out" "$C"
-    in_box "${D}   Out: ~/storage/shared/Download/YOUR IMAGE NAME" "$C"
-    in_box "${C}6. Ext/Dec: ${W}[02] -> Stealth Img -> OutDir" "$C"
-    in_box "${D}   In : ~/storage/shared/Download/YOUR IMAGE NAME" "$C"
+    in_box "${Y}QUICK DOWNLOAD PATHS" "$C"
+    in_box "${G}IMG: ${W}/data/data/com.termux/files/home/storage/shared/Download/YOUR IMAGE NAME" "$C"
+    in_box "${C}ZIP: ${W}/data/data/com.termux/files/home/storage/shared/Download/YOUR ZIP NAME" "$C"
+    in_box "${M}OUT: ${W}/data/data/com.termux/files/home/storage/shared/Download/YOUR OUTPUT IMAGE NAME" "$C"
+    in_box "${Y}DIR: ${W}/data/data/com.termux/files/home/storage/shared/Download/YOUR FOLDER NAME" "$C"
     printf "%b%s%b\n\n" "$C" "$BOT_FRAME" "$RST"
 }
 
@@ -227,22 +245,22 @@ hide_payload() {
     echo ""
 
     tool_shell_prompt
-    printf "%bCover Img (~/storage/shared/Download/YOUR IMAGE NAME): %b" "$C" "$G"
+    printf "%bCover Img (/data/data/com.termux/files/home/storage/shared/Download/YOUR IMAGE NAME): %b" "$C" "$G"
     read -r raw_img
     img_path=$(normalize_path "$raw_img")
     [ ! -f "$img_path" ] && { printf "%b[!] Cover image not found: %s%b\n" "$R" "$img_path" "$RST"; sleep 1.5; return; }
 
     tool_shell_prompt
-    printf "%bTarget Zip/Folder (~/storage/shared/Download/YOUR ZIP NAME): %b" "$C" "$G"
+    printf "%bTarget Zip (/data/data/com.termux/files/home/storage/shared/Download/YOUR ZIP NAME): %b" "$C" "$G"
     read -r raw_target
     target_path=$(normalize_path "$raw_target")
     [ ! -e "$target_path" ] && { printf "%b[!] Target not found: %s%b\n" "$R" "$target_path" "$RST"; sleep 1.5; return; }
 
     tool_shell_prompt
-    printf "%bOutput Img (~/storage/shared/Download/YOUR IMAGE NAME): %b" "$C" "$G"
+    printf "%bOutput Img (/data/data/com.termux/files/home/storage/shared/Download/YOUR OUTPUT IMAGE NAME): %b" "$C" "$G"
     read -r raw_out
     out_img=$(normalize_path "$raw_out")
-    [ -z "$out_img" ] && out_img="$HOME/storage/shared/Download/codexbd_imgvault_out.png"
+    [ -z "$out_img" ] && out_img="/data/data/com.termux/files/home/storage/shared/Download/codexbd_imgvault_out.png"
 
     mkdir -p "$(dirname "$out_img")" 2>/dev/null
 
@@ -271,16 +289,16 @@ extract_payload() {
     echo ""
 
     tool_shell_prompt
-    printf "%bStealth Img (~/storage/shared/Download/YOUR IMAGE NAME): %b" "$C" "$G"
+    printf "%bStealth Img (/data/data/com.termux/files/home/storage/shared/Download/YOUR OUTPUT IMAGE NAME): %b" "$C" "$G"
     read -r raw_src
     src_img=$(normalize_path "$raw_src")
     [ ! -f "$src_img" ] && { printf "%b[!] Image not found: %s%b\n" "$R" "$src_img" "$RST"; sleep 1.5; return; }
 
     tool_shell_prompt
-    printf "%bOut Folder (~/storage/shared/Download/YOUR FOLDER NAME): %b" "$C" "$G"
+    printf "%bOut Folder (/data/data/com.termux/files/home/storage/shared/Download/YOUR FOLDER NAME): %b" "$C" "$G"
     read -r raw_dir
     out_dir=$(normalize_path "$raw_dir")
-    [ -z "$out_dir" ] && out_dir="$HOME/storage/shared/Download/codexbd_extracted"
+    [ -z "$out_dir" ] && out_dir="/data/data/com.termux/files/home/storage/shared/Download/codexbd_extracted"
 
     echo ""
     scan_fx "Scanning bytes"
@@ -308,7 +326,7 @@ list_files() {
     ls -lh
     if [ -d "$HOME/storage/shared/Download" ]; then
         echo ""
-        printf "%b[~/storage/shared/Download]%b\n" "$G" "$RST"
+        printf "%b[/data/data/com.termux/files/home/storage/shared/Download]%b\n" "$G" "$RST"
         ls -lh "$HOME/storage/shared/Download"
     fi
     read -r -p $'\nENTER...'
@@ -323,6 +341,11 @@ while true; do
         1|01) hide_payload ;;
         2|02) extract_payload ;;
         3|03) list_files ;;
+        4|04)
+            clear
+            print_guideline_details
+            read -r -p $'\nENTER...'
+            ;;
         0|00)
             goodbye_screen
             exit 0
